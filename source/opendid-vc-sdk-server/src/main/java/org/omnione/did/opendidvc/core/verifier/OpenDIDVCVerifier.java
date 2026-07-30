@@ -27,6 +27,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.TreeMap;
@@ -34,6 +35,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.omnione.did.opendidvc.core.validator.OpenDIDVCValidator;
 import org.omnione.did.opendidvc.crypto.ProofVerifier;
 import org.omnione.did.opendidvc.crypto.impl.Secp256r1Verifier;
+import org.omnione.did.opendidvc.datamodel.Claim;
 import org.omnione.did.opendidvc.datamodel.Proof;
 import org.omnione.did.opendidvc.datamodel.VerifiableCredential;
 import org.omnione.did.opendidvc.datamodel.VerifiablePresentation;
@@ -134,7 +136,13 @@ public class OpenDIDVCVerifier {
     if (vp.getVerifiableCredential() != null) {
       for (int i = 0; i < vp.getVerifiableCredential().size(); i++) {
         VerifiableCredential vc = vp.getVerifiableCredential().get(i);
-        verifyProof(vc, vc.getProof(), issuerPublicKey);
+        Proof proof = vc.getProof();
+        boolean hasProofValue = proof.getProofValue() != null && !proof.getProofValue().isEmpty();
+        if (hasProofValue) {
+          verifyProof(vc, proof, issuerPublicKey);
+        } else {
+          verifyClaimLevelProofs(vc, issuerPublicKey);
+        }
       }
       details.put("vcSignatureValid", true);
       details.put("verifiedVcCount", vp.getVerifiableCredential().size());
@@ -174,6 +182,59 @@ public class OpenDIDVCVerifier {
   }
 
   /**
+   * Verifies a VC's per-claim proofValueList (selective disclosure signatures).
+   *
+   * <p>Each claims[i] was signed independently at issuance time against a VC payload
+   * containing only that single claim (mirroring did-core-sdk-server's
+   * VpManager.verifyIssuerSignature() claim-level path). We reconstruct the same
+   * single-claim payload here and verify proofValueList[i] against it.
+   */
+  private void verifyClaimLevelProofs(VerifiableCredential vc, PublicKey publicKey)
+      throws OpenDIDVCException {
+    List<String> proofValueList = vc.getProof().getProofValueList();
+    List<Claim> claimList = vc.getCredentialSubject() != null
+        ? vc.getCredentialSubject().getClaims() : null;
+
+    if (claimList == null || claimList.isEmpty()) {
+      throw new OpenDIDVCException(OpenDIDVCErrorCode.ERR_CODE_PROOF_REQUIRED,
+          "VC has proofValueList but no claims to verify against");
+    }
+    if (proofValueList.size() != claimList.size()) {
+      throw new OpenDIDVCException(OpenDIDVCErrorCode.ERR_CODE_PROOF_VALUE_LIST_SIZE_MISMATCH,
+          "claims=" + claimList.size() + ", proofValueList=" + proofValueList.size());
+    }
+
+    ProofVerifier verifier = getProofVerifier(vc.getProof().getType(), publicKey);
+
+    for (int i = 0; i < claimList.size(); i++) {
+      VerifiableCredential singleClaimVc = cloneVcWithSingleClaim(vc, claimList.get(i));
+      byte[] message = createCanonicalMessage(singleClaimVc);
+
+      boolean isValid = verifier.verify(message, proofValueList.get(i));
+      if (!isValid) {
+        throw new OpenDIDVCException(OpenDIDVCErrorCode.ERR_CODE_PROOF_SIGNATURE_VERIFICATION_FAILED,
+            "claim=" + claimList.get(i).getCode());
+      }
+    }
+  }
+
+  /**
+   * Clones a VC via JSON round-trip and reduces credentialSubject.claims to a single claim,
+   * matching the per-claim signing payload used at issuance time.
+   */
+  private VerifiableCredential cloneVcWithSingleClaim(VerifiableCredential vc, Claim claim)
+      throws OpenDIDVCException {
+    try {
+      String json = OBJECT_MAPPER.writeValueAsString(vc);
+      VerifiableCredential cloned = OBJECT_MAPPER.readValue(json, VerifiableCredential.class);
+      cloned.getCredentialSubject().setClaims(List.of(claim));
+      return cloned;
+    } catch (JsonProcessingException e) {
+      throw new OpenDIDVCException(OpenDIDVCErrorCode.ERR_CODE_CANONICALIZATION_FAILED, e);
+    }
+  }
+
+  /**
    * Creates a canonical message for signature verification.
    * This removes only the proofValue from proof field (keeps proof structure but removes the signature value).
    * Uses serializeAndSort() method matching JsonUtil.serializeAndSort() from core-sdk.
@@ -196,6 +257,9 @@ public class OpenDIDVCVerifier {
         VerifiableCredential vc = (VerifiableCredential) cloned;
         if (vc.getProof() != null) {
           vc.getProof().setProofValue(null);  // Remove only proofValue
+          // Remove proofValueList too: at issuance time, the per-claim signatures didn't
+          // exist yet when each claim's own signing payload was canonicalized.
+          vc.getProof().setProofValueList(null);
         }
       } else {
         throw new OpenDIDVCException(OpenDIDVCErrorCode.ERR_CODE_UNKNOWN_DOCUMENT_TYPE,

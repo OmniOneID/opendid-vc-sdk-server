@@ -18,6 +18,7 @@ package org.omnione.did.opendidvc.datamodel;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -62,6 +63,14 @@ public class Proof {
    */
   @JsonProperty("proofValue")
   private String proofValue;
+
+  /**
+   * Per-claim signature values for selective disclosure (VC proof only).
+   * Index i corresponds to credentialSubject.claims[i]. Alternative to proofValue —
+   * exactly one of the two must be present.
+   */
+  @JsonProperty("proofValueList")
+  private List<String> proofValueList;
 
   /**
    * Domain identifier (VP proof only).

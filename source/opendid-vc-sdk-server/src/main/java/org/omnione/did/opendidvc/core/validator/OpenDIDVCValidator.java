@@ -238,10 +238,15 @@ public class OpenDIDVCValidator {
       if (vc.getProof().getType() == null || vc.getProof().getType().trim().isEmpty()) {
         errors.add("VC proof.type is required");
       }
-      if (vc.getProof().getProofValue() == null || vc.getProof().getProofValue().trim()
-          .isEmpty()) {
-        errors.add("VC proof.proofValue is required");
+
+      boolean hasProofValue = vc.getProof().getProofValue() != null
+          && !vc.getProof().getProofValue().trim().isEmpty();
+      boolean hasProofValueList = vc.getProof().getProofValueList() != null
+          && !vc.getProof().getProofValueList().isEmpty();
+      if (!hasProofValue && !hasProofValueList) {
+        errors.add("VC proof must have either proofValue or proofValueList");
       }
+
       if (vc.getProof().getVerificationMethod() == null || vc.getProof().getVerificationMethod()
           .trim().isEmpty()) {
         errors.add("VC proof.verificationMethod is required");

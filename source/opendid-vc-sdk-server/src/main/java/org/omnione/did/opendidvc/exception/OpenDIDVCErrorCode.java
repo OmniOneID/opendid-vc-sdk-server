@@ -42,6 +42,7 @@ public enum OpenDIDVCErrorCode implements OpenDIDVCErrorCodeInterface {
   ERR_CODE_PROOF_SIGNATURE_VERIFICATION_FAILED(ERR_CODE_VERIFICATION_BASE, "004", "Proof signature verification failed"),
   ERR_CODE_UNKNOWN_DOCUMENT_TYPE(ERR_CODE_VERIFICATION_BASE, "005", "Unknown document type for canonicalization"),
   ERR_CODE_CANONICALIZATION_FAILED(ERR_CODE_VERIFICATION_BASE, "006", "Failed to create canonical message for signature verification"),
+  ERR_CODE_PROOF_VALUE_LIST_SIZE_MISMATCH(ERR_CODE_VERIFICATION_BASE, "007", "proofValueList size does not match credentialSubject.claims size"),
 
   // ========================================================================================
   // Proof / Signature Verification (02)
