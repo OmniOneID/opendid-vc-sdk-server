@@ -72,9 +72,9 @@ class OpenDIDVCProofValueListVerificationTest {
   @Test
   void verifiesVpWhenVcUsesProofValueList() throws Exception {
     VerifiableCredential vc = buildUnsignedVc(
-        Claim.builder().code("org.omnione.campusid.first_name").caption("First Name")
+        Claim.builder().code("org.opendid.v1.pii.first_name").caption("First Name")
             .type("text").format("plain").value("Gildong").build(),
-        Claim.builder().code("org.omnione.campusid.last_name").caption("Last Name")
+        Claim.builder().code("org.opendid.v1.pii.last_name").caption("Last Name")
             .type("text").format("plain").value("Hong").build());
 
     OpenDIDVCVerifier verifier = new OpenDIDVCVerifier(holderKeyPair.getPublic(), issuerKeyPair.getPublic());
@@ -91,9 +91,9 @@ class OpenDIDVCProofValueListVerificationTest {
   @Test
   void rejectsWhenProofValueListSizeMismatchesClaimCount() throws Exception {
     VerifiableCredential vc = buildUnsignedVc(
-        Claim.builder().code("org.omnione.campusid.first_name").caption("First Name")
+        Claim.builder().code("org.opendid.v1.pii.first_name").caption("First Name")
             .type("text").format("plain").value("Gildong").build(),
-        Claim.builder().code("org.omnione.campusid.last_name").caption("Last Name")
+        Claim.builder().code("org.opendid.v1.pii.last_name").caption("Last Name")
             .type("text").format("plain").value("Hong").build());
 
     OpenDIDVCVerifier verifier = new OpenDIDVCVerifier(holderKeyPair.getPublic(), issuerKeyPair.getPublic());
@@ -112,9 +112,9 @@ class OpenDIDVCProofValueListVerificationTest {
   @Test
   void rejectsWhenClaimValueTamperedAfterSigning() throws Exception {
     VerifiableCredential vc = buildUnsignedVc(
-        Claim.builder().code("org.omnione.campusid.first_name").caption("First Name")
+        Claim.builder().code("org.opendid.v1.pii.first_name").caption("First Name")
             .type("text").format("plain").value("Gildong").build(),
-        Claim.builder().code("org.omnione.campusid.last_name").caption("Last Name")
+        Claim.builder().code("org.opendid.v1.pii.last_name").caption("Last Name")
             .type("text").format("plain").value("Hong").build());
 
     OpenDIDVCVerifier verifier = new OpenDIDVCVerifier(holderKeyPair.getPublic(), issuerKeyPair.getPublic());
@@ -140,7 +140,7 @@ class OpenDIDVCProofValueListVerificationTest {
         .validFrom("2026-01-01T00:00:00Z")
         .validUntil("2027-01-01T00:00:00Z")
         .credentialSchema(CredentialSchema.builder()
-            .id("https://campusid.omnione.org/issuer/api/v1/vc/vcschema?name=student_id")
+            .id("https://issuer.example.com/issuer/api/v1/vc/vcschema?name=pii")
             .type("OsdSchemaCredential")
             .build())
         .credentialSubject(CredentialSubject.builder()
